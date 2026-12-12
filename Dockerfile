@@ -60,13 +60,13 @@ import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-SCRIPT = os.environ.get("PY_SCRIPT", "Syntax.py")
+SCRIPT = os.environ.get("PY_SCRIPT", "Detha.py")
 
 class Handler(BaseHTTPRequestHandler):
     def run_it(self):
         args = parse_qs(urlparse(self.path).query).get("arg", [])
         length = int(self.headers.get("Content-Length") or 0)
-        stdin = self.rfile.read(length).decode() if length else None
+        stdin = self.rfile.read(length).decode() if length else ""
         try:
             r = subprocess.run(
                 ["python3", SCRIPT, *args],
