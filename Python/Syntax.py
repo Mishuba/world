@@ -2,7 +2,7 @@
 
 # Or by creating a python file on the server, using the .py file extension, and running it in the Command Line.
 
-# Pythong uses indentation to indicate a block of code. 
+# Python uses indentation to indicate a block of code. 
 
 # for example 
 if 5 > 2:
@@ -14,7 +14,4 @@ if 5 > 2:
  #if 5 > 2: 
  #print("five is greater than two!")
 
-
 #You have to use the same number of spaces in the same block of code, otherwise Python will give you an error: 
-
-

@@ -2,8 +2,12 @@
 $allowed_origins = [
     "https://tsunamiflow.club",
     "https://tsunamiflow.onrender.com",
+    "https://world-l87q.onrender.com",
+    "https://world.tsunamiflow.club",
+    "tsunamiflow.onrender.com",
+    "tsunamiflow.club"
 ];
-
+/*
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
@@ -19,7 +23,7 @@ if (session_status() === PHP_SESSION_NONE) {
 } else {
     // Handle other session statuses if needed disabled
 }
-
+*/
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Origin, Content-Type, Accept, Authorization, X-Requested-With, x-request-type");
