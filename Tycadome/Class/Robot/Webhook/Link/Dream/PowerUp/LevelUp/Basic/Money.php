@@ -37,6 +37,30 @@ class BeginnerServer extends BasicServer
     }
 
     // -------- Stripe Checkout Session --------
+public function Donate()
+{
+    $body = json_decode(file_get_contents('php://input'), true);
+    $amount = (int) ($body['payload']['amount'] ?? 0); // cents
+
+    if ($amount < 100 || $amount > 100000) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid amount']);
+        return;
+    }
+
+    try {
+        $intent = $this->stripe->paymentIntents->create([
+            'amount' => $amount,
+            'currency' => 'usd',
+            'payment_method_types' => ['card'],
+        ]);
+        echo json_encode(['clientSecret' => $intent->client_secret]);
+    } catch (ApiErrorException $e) {
+        error_log($e->getMessage());
+        http_response_code(500);
+        echo json_encode(['error' => 'Payment could not be started']);
+    }
+}
     public function CreateStripeCheckout(array $cartItems, string $successUrl, string $cancelUrl)
     {
         $lineItems = [];
