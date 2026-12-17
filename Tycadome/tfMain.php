@@ -1,6 +1,7 @@
 <?php
 $allowed_origins = [
     "https://tsunamiflow.club",
+    "https://www.tsunamiflow.club",
     "https://tsunamiflow.onrender.com",
     "https://world-l87q.onrender.com",
     "https://world.tsunamiflow.club",
@@ -9,19 +10,16 @@ $allowed_origins = [
 ];
 /*
 if (session_status() === PHP_SESSION_NONE) {
+    // No 'domain': the cookie then belongs to whichever host served it,
+    // so this works in development and on the official domain.
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
-        'domain' => 'world-l87q.onrender.com',
         'secure' => true,
         'httponly' => true,
         'samesite' => 'None'
     ]);
     session_start();
-} else if (session_status() === PHP_SESSION_ACTIVE) {
-    // Session is already active, do nothing
-} else {
-    // Handle other session statuses if needed disabled
 }
 */
 header("Access-Control-Allow-Credentials: true");
@@ -36,14 +34,14 @@ if (isset($_SERVER['HTTP_ORIGIN']) && in_array($_SERVER['HTTP_ORIGIN'], $allowed
 
 // Handle preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    //http_response_code(200); // shows 200
     http_response_code(204); // No Content shown but passes.
     exit;
 }
 
+// Log errors (visible in Render's logs) instead of printing them into responses
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
 require_once __DIR__ . "/Class/Detha.php";
 
@@ -70,6 +68,9 @@ switch ($TycadomeBackend->isApiRequest()) {
             }
             exit;
         }
+
+        $_SESSION['PrintfulItems'] = $productsResponse;
+        echo json_encode($productsResponse);
         break;
     case "user.signup":
         $TycadomeBackend->CheckoutNewSignUp();
@@ -95,7 +96,11 @@ switch ($TycadomeBackend->isApiRequest()) {
         //$TycadomeBackend->loop->run();
         break;
     default:
-
-        break;
+        // A normal page visit: send HTML and go back to index.php
+        header("Content-Type: text/html; charset=utf-8");
+        return;
 }
+
+// API requests stop here, so index.php's HTML isn't added to the response
+exit;
 ?>
