@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../../../../../../../../../../../vendor/autoload.php";
+
 class TycadomeServer
 {
     public $data;
@@ -17,10 +18,10 @@ class TycadomeServer
     public $nanoPsw;
     public $nanoDSN;
 
-    public bool $oneTimePayment;
-    public string $paymentMethodId;
-    public float $paymentAmount;
-    public array $customerData; // ['email','name','description','countryCode','taxId']
+    public bool $oneTimePayment = true;
+    public string $paymentMethodId = "";
+    public float $paymentAmount = 0.0;
+    public array $customerData = []; // ['email','name','description','countryCode','taxId']
     public string $type = "store"; // store, donation, subscription
 
     protected \SplObjectStorage $clients;
@@ -31,22 +32,17 @@ class TycadomeServer
     public $httpxrequesttype;
     public $httprequestmethod;
 
-    // Destination RTMP endpoints
-    protected array $destinations = [
-        'youtube' => 'rtmp://a.rtmp.youtube.com/live2/3egr-4vfq-56yj-amtg-e7v1',
-        // 'twitch' => 'rtmp://live.twitch.tv/app/XXXX',
-        // 'instagram' => 'rtmp://rtmp.instagram.com:80/rtmp/XXXX',
-    ];
+    // Destination RTMP endpoints (loaded from environment)
+    protected array $destinations = [];
 
     public function __construct()
     {
-        //$this->data = $t;
         $rawInput = @file_get_contents("php://input");
-$this->xml = $rawInput !== false ? $rawInput : "";
-$decoded = json_decode($this->xml, true);
-$this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
+        $this->xml = $rawInput !== false ? $rawInput : "";
+        $decoded = json_decode($this->xml, true);
+        $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
 
-        $this->servermethod = $_SERVER['REQUEST_METHOD'];
+        $this->servermethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $this->requestType = $_SERVER['HTTP_X_REQUEST_TYPE'] ?? ($_GET['type'] ?? null);
         $this->origin = $_SERVER['HTTP_ORIGIN'] ?? 'localhost';
         $this->allowed_origins = [
@@ -54,6 +50,18 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
             "https://www.tsunamiflow.club",
             "https://tsunamiflow.onrender.com"
         ];
+
+        $ytRtmpUrl = getenv("YOUTUBE_RTMP_URL");
+        if (!$ytRtmpUrl) {
+            $ytKey = getenv("YOUTUBE_STREAM_KEY") ?: "";
+            $ytRtmpUrl = $ytKey !== "" ? "rtmp://a.rtmp.youtube.com/live2/{$ytKey}" : "";
+        }
+        $this->destinations = [
+            'youtube' => $ytRtmpUrl,
+            // 'twitch' => getenv("TWITCH_RTMP_URL") ?: "",
+            // 'instagram' => getenv("INSTAGRAM_RTMP_URL") ?: "",
+        ];
+
         $this->clients = new \SplObjectStorage();
         echo "🌊 TsunamiFlow WebSocket MEDIA server started\n";
         $this->nanoH = getenv("NANO_HOST");
@@ -62,7 +70,6 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
         $this->nanoU = getenv("NANO_USER");
         $this->nanoPsw = getenv("NANO_PSW");
         $this->nanoDSN = "pgsql:host=$this->nanoH;port=$this->nanoP;dbname=$this->nanoDb;sslmode=require;channel_binding=require";
-
     }
 
     public function appendToCSV(string $file, array $values, array $header = [])
@@ -113,6 +120,7 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
         }
         return $value;
     }
+
     public function tycadome(string $id, string $type, string $action, array $meta, array $state, string $mode, array $payload)
     {
         return [
@@ -122,13 +130,14 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
             "meta" => $meta,
             "timestamp" => floor((microtime(true) * 1000) / 1000),
             "state" => $state,
-            "mode" => $mode, //"async"
-            "payload" => $payload // {},
+            "mode" => $mode,
+            "payload" => $payload,
         ];
     }
 
-    public function respond(array $data, bool $Tycadome = false, int $status = 204)
+    public function respond(array $data, bool $Tycadome = false, int $status = 200)
     {
+        http_response_code($status);
         if ($Tycadome === true) {
             $tf = $this->tycadome(
                 $data["id"],
@@ -139,13 +148,13 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
                 $data["mode"],
                 $data["payload"]
             );
-            //json_encode($tf, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_IGNORE | JSON_UNESCAPED_SLASHES);
             echo json_encode($tf);
         } else {
             echo json_encode($data);
         }
         exit;
     }
+
     public function isApiRequest()
     {
         $this->httpcontenttype = $_SERVER['CONTENT_TYPE'] ?? '';
@@ -196,12 +205,9 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
 
     public function TsunamiDatabaseFlow()
     {
-        
         try {
             $pdo = new PDO($this->nanoDSN, $this->nanoU, $this->nanoPsw, $tfSQLoptions ?? []);
 
-
-            // Create table if it doesn't exist
             $sql = "
     CREATE TABLE IF NOT EXISTS Members (
         id SERIAL PRIMARY KEY,
@@ -249,11 +255,9 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
     );
     ";
 
-            // Run the SQL
             $pdo->exec($sql);
             error_log("✅ Table 'Members' verified or created successfully.");
-
-        } catch (PDOException $e) {
+        } catch (\PDOException $e) {
             echo "❌ Database error: " . $e->getMessage();
             $pdo = null;
         }
