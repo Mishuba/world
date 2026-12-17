@@ -26,6 +26,10 @@ server {
         fastcgi_send_timeout 300;
     }
 
+location = / {
+    rewrite ^ /index.php last;
+}
+
     # Python (5001)
     location /api/py/ {
         # CORS for these services only (PHP sends its own)
