@@ -85,7 +85,9 @@ switch ($TycadomeBackend->isApiRequest()) {
         $TycadomeBackend->MoneyOne();
         //$TycadomeBackend->StripeCheckout();
         break;
-
+case "stripe.payment":
+    $TycadomeBackend->Donate();
+    break;
     case "Stripe->Signature":
         $TycadomeBackend->MoneyTwo();
 
