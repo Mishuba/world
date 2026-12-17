@@ -196,9 +196,10 @@ $this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
 
     public function TsunamiDatabaseFlow()
     {
-        global $tfSQLoptions, $nanoDSN, $nanoU, $nanoPsw;
+        
         try {
-            $pdo = new PDO($nanoDSN, $nanoU, $nanoPsw, $tfSQLoptions ?? []);
+            $pdo = new PDO($this->nanoDSN, $this->nanoU, $this->nanoPsw, $tfSQLoptions ?? []);
+
 
             // Create table if it doesn't exist
             $sql = "
