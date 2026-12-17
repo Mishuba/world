@@ -41,8 +41,11 @@ class TycadomeServer
     public function __construct()
     {
         //$this->data = $t;
-        $this->xml = @file_get_contents("php://input");
-        $this->xmljson = json_decode(file_get_contents("php://input"), true) ?? $_POST ?? [];
+        $rawInput = @file_get_contents("php://input");
+$this->xml = $rawInput !== false ? $rawInput : "";
+$decoded = json_decode($this->xml, true);
+$this->xmljson = is_array($decoded) ? $decoded : ($_POST ?? []);
+
         $this->servermethod = $_SERVER['REQUEST_METHOD'];
         $this->requestType = $_SERVER['HTTP_X_REQUEST_TYPE'] ?? ($_GET['type'] ?? null);
         $this->origin = $_SERVER['HTTP_ORIGIN'] ?? 'localhost';
