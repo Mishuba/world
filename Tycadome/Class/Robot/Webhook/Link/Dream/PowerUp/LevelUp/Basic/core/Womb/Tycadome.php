@@ -152,7 +152,7 @@ class TycadomeServer
 
         // 1. Stripe webhook (check first, it is also application/json)
         if (isset($_SERVER['HTTP_STRIPE_SIGNATURE'])) {
-            return "Stripe-Signature";
+            return "Stripe->Signature";
         }
 
         // 2. Explicit action header (fetchRadioSongs, websocket, etc.)
